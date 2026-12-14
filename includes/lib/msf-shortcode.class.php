@@ -62,36 +62,68 @@ class Mondula_Form_Wizard_Shortcode {
 	}
 
 	/**
-	 * AJAX action called by wp_ajax_fw_delete_files. The files in $filenames
-	 * are deleted from the msf-temp directory. This function is called when
-	 * a user has already uploaded files but decides to exit the form.
+	 * AJAX action called by wp_ajax_fw_delete_files. Deletes temporary uploads
+	 * when a visitor replaces a file or leaves the form without submitting.
+	 *
+	 * Only references returned by fw_upload_file() are accepted. Each of them
+	 * contains an unguessable per-upload token, so a visitor can only delete
+	 * files they uploaded themselves.
 	 **/
 	public function fw_delete_files() {
-		if (!current_user_can('manage_options') || !wp_verify_nonce('action', 'action')) {
-			exit;
+		if (!isset($_POST['nonce']) || !wp_verify_nonce($_POST['nonce'], 'my_action_nonce')) {
+			wp_send_json_error('Nonce verification failed');
+			return;
 		}
 
-		$filenames = isset($_POST['filenames']) ? $_POST['filenames'] : array();
-		/* Sanitize File names */
-		foreach ($filenames as &$fn) {
-			$fn = sanitize_file_name($fn);
-		}
-		$filepaths = $this->generate_attachment_paths($filenames);
+		$filenames = isset($_POST['filenames']) ? (array) wp_unslash($_POST['filenames']) : array();
+		$filepaths = self::resolve_temp_files($filenames);
 		if (count($filepaths) != 0) {
 			$this->delete_files($filepaths);
-			echo 'tempfiles deleted';
 		}
+		wp_send_json_success();
 	}
 
 	/**
-	 * Helper for fw_delete_files. Deletes an uploaded file
-	 * from the msf-temp directory.
+	 * Deletes temporary uploads together with their (then empty) token directory.
 	 **/
 	private function delete_files($filepaths) {
 		foreach ($filepaths as $filepath) {
 			wp_delete_file($filepath);
+			@rmdir(dirname($filepath));
 		}
 	}
+
+	/**
+	 * Absolute path of the directory temporary uploads are stored in.
+	 **/
+	public static function temp_dir() {
+		$upload_dir = wp_upload_dir(null, false);
+		return $upload_dir['basedir'] . '/msf-temp';
+	}
+
+	/**
+	 * Maps references sent by the client ("<token>/<filename>", as returned by
+	 * fw_upload_file()) to absolute paths of existing temporary uploads.
+	 * Anything else - plain file names, path traversal, unknown tokens - is dropped.
+	 **/
+	public static function resolve_temp_files($refs) {
+		$paths = array();
+		foreach ((array) $refs as $ref) {
+			if (!is_string($ref) || !preg_match('#^([A-Za-z0-9]{32})/([^/\\\\]+)$#', $ref, $m)) {
+				continue;
+			}
+			$name = sanitize_file_name($m[2]);
+			if ($name === '' || $name !== $m[2]) {
+				continue;
+			}
+			$path = self::temp_dir() . '/' . $m[1] . '/' . $name;
+			if (is_file($path)) {
+				$paths[] = $path;
+			}
+		}
+		return array_values(array_unique($paths));
+	}
+
 	/**
 	 * AJAX action called by wp_ajax_fw_upload_file.
 	 * Temporarily upload a file to wp-content/uploads/msf-temp directory.
@@ -170,18 +202,22 @@ class Mondula_Form_Wizard_Shortcode {
 			'mimes'     => $allowed_mimes,
 		);
 
-		add_filter('upload_dir', 'wpse_change_upload_dir_temporarily');
-
-		/**
-		* Temporarily change the WP upload directory to wp-content/uploads/temp
-		*
-		*/
-		function wpse_change_upload_dir_temporarily($dirs) {
-			$dirs['subdir'] = '/msf-temp';
-			$dirs['path'] = $dirs['basedir'] . '/msf-temp';
-			$dirs['url'] = $dirs['baseurl'] . '/msf-temp';
-			return $dirs;
+		// Every upload request gets its own directory named after a random token.
+		// The token is handed back to the uploader only, and fw_send_email() /
+		// fw_delete_files() accept nothing but "<token>/<filename>" references, so
+		// other visitors cannot attach or delete files they did not upload.
+		$token = wp_generate_password(32, false, false);
+		$temp_dir = self::temp_dir();
+		if (wp_mkdir_p($temp_dir) && !file_exists($temp_dir . '/index.php')) {
+			@file_put_contents($temp_dir . '/index.php', "<?php\n// Silence is golden.\n");
 		}
+		$change_upload_dir = function ($dirs) use ($token) {
+			$dirs['subdir'] = '/msf-temp/' . $token;
+			$dirs['path'] = $dirs['basedir'] . '/msf-temp/' . $token;
+			$dirs['url'] = $dirs['baseurl'] . '/msf-temp/' . $token;
+			return $dirs;
+		};
+		add_filter('upload_dir', $change_upload_dir);
 
 		$uploaded_files = array();
 		$response = array();
@@ -203,31 +239,14 @@ class Mondula_Form_Wizard_Shortcode {
 		if (!isset($response['error']) && count($uploaded_files) === count($_FILES)) {
 			$response['success'] = true;
 			foreach ($uploaded_files as $file) {
-				array_push($response['filenames'], basename($file['url']));
+				array_push($response['filenames'], $token . '/' . basename($file['file']));
 			}
 		} else {
 			$response['success'] = false;
 		}
 		echo json_encode($response);
-		remove_filter('upload_dir', 'wpse_change_upload_dir_temporarily');
+		remove_filter('upload_dir', $change_upload_dir);
 		wp_die();
-	}
-
-	private function generate_attachment_paths($files) {
-		$attachments = array();
-		for ($i = 0; $i < count($files); $i++) {
-			if ($files[ $i ] != '') {
-				$attachments[ $i ] = WP_CONTENT_DIR . '/uploads/msf-temp/' . sanitize_file_name($files[ $i ]);
-			}
-		}
-		return $attachments;
-	}
-
-	private function sanitize_attachments(&$attachments) {
-		foreach ($attachments as &$fn) {
-		 	$fn = sanitize_file_name($fn);
-		}
-		return $attachments;
 	}
 
 	private function sanitize_user_reg(&$reg) {
@@ -321,7 +340,7 @@ class Mondula_Form_Wizard_Shortcode {
 		$id    = isset($_POST['id']) && intval($_POST['id']) ? intval($_POST['id']) : '';
 		$data  = isset($_POST['fw_data']) ? $this->sanitize_data($_POST['fw_data']) : array();
 		$reg   = isset($_POST['reg']) ? $this->sanitize_user_reg($_POST['reg']) : array();
-		$files = isset($_POST['attachments']) ? $this->sanitize_attachments($_POST['attachments']) : array();
+		$files = isset($_POST['attachments']) ? (array) wp_unslash($_POST['attachments']) : array();
 
 		if (!isset($_POST['nonce']) || !wp_verify_nonce($_POST['nonce'], 'my_action_nonce')) {
 			wp_send_json_error('Nonce verification failed');
@@ -352,11 +371,11 @@ class Mondula_Form_Wizard_Shortcode {
 		}
 
 		$send_mail = apply_filters('multi-step-form/send_mail', true, $id, $data, $wizard);
+		$attachments = self::resolve_temp_files($files);
 
 		/* Send email */
 		if ($send_mail)
 		{
-			$attachments = $this->generate_attachment_paths($files);
 			$results = $wizard->send_mail($data, $attachments);
 			$mail_success = $results['mail'];
 			$mail_copy_success = $results['usercopy'];
@@ -365,9 +384,12 @@ class Mondula_Form_Wizard_Shortcode {
 			$mail_copy_success = true;
 		}
 
-		// delete temporary files from webserver after mail is sent
-		$this->delete_files($attachments);
-		
+		// Delete the temporary files once they were sent. If sending failed they
+		// are kept, so the visitor can submit the form again.
+		if ($mail_success) {
+			$this->delete_files($attachments);
+		}
+
 		if ($mail_success && $mail_copy_success) {
 			wp_send_json_success();
 		} else if ($mail_copy_success) {

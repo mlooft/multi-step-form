@@ -290,9 +290,10 @@ jQuery(document).ready(function ($) {
 	}
 
 	function getAttachment(e, files) {
-		var attachments = $(e).find("input")[0].files;
-		for (var i = 0; i < attachments.length; i++) {
-			files.push(attachments[i].name);
+		// references ("<token>/<filename>") returned by the server on upload
+		var uploaded = $(e).data('msf-uploaded') || [];
+		for (var i = 0; i < uploaded.length; i++) {
+			files.push(uploaded[i]);
 		}
 	}
 
@@ -1031,6 +1032,7 @@ jQuery(document).ready(function ($) {
 				setupLeaveWarning();
 				if (response.success) {
 					$block.attr('data-uploaded', 'true');
+					$block.data('msf-uploaded', response.filenames);
 					$label.find('i').removeClass('fa-times-circle fa-spinner').addClass(" fa-check-circle");
 					var fileNames = '';
 					for (var i = 0; i < files.length; i++) {
@@ -1053,19 +1055,31 @@ jQuery(document).ready(function ($) {
 	}
 
 	function deleteAttachments(attachments) {
+		if (!attachments.length) {
+			return;
+		}
 		$.post(
 			msfAjax.ajaxurl, {
 				action: 'fw_delete_files',
 				filenames: attachments,
+				nonce: msfAjax.nonce
 			},
 			function (resp) {
-				if (resp) {
+				if (resp && resp.success) {
 					$('[data-type=fw-file]').each(function (i, e) {
+						var uploaded = $(e).data('msf-uploaded') || [];
+						var affected = uploaded.some(function (ref) {
+							return attachments.indexOf(ref) !== -1;
+						});
+						if (!affected) {
+							return;
+						}
 						var fileInput = $(e).find('input');
 						fileInput.replaceWith(fileInput.val('').clone(true));
 						$(e).find('label > i').removeClass('fa-check-circle').addClass('fa-upload');
 						$(e).find('label > span').text(msfAjax.i18n.chooseFile);
 						$(e).attr('data-uploaded', 'false');
+						$(e).removeData('msf-uploaded');
 					});
 				}
 			}
