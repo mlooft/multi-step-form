@@ -30,7 +30,7 @@ class Mondula_Form_Wizard_Block_File extends Mondula_Form_Wizard_Block {
 	public function render($ids) {
 	  $group = $this->generate_id($ids);
 	  ?>
-		<div class="fw-step-block" data-blockId="<?php echo $ids[0]; ?>" data-type="fw-file" data-required="<?php echo $this->_required; ?>">
+		<div class="fw-step-block" data-blockId="<?php echo esc_attr($ids[0]); ?>" data-type="fw-file" data-required="<?php echo $this->_required; ?>">
 			<div class="fw-input-container">
 				<span class="msf-h3"><?php echo $this->_label ?></span>
 				<input type="file" name="<?php echo $group; ?>" id="<?php echo $group ?>" class="fw-file-upload-input" <?php echo $this->_multi === 'true' ? 'multiple' : ''; ?>>

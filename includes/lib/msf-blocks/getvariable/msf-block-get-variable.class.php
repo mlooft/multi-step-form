@@ -26,7 +26,7 @@ class Mondula_Form_Wizard_Block_Get_Variable extends Mondula_Form_Wizard_Block {
 		?>
 		<div 
 			class="fw-step-block" 
-			data-blockId="<?php echo $ids[0]; ?>" 
+			data-blockId="<?php echo esc_attr($ids[0]); ?>" 
 			data-type="fw-get-variable" 
 			data-label="<?php echo $this->_label ?>" 
 			data-param="<?php echo $this->_get_param; ?>"

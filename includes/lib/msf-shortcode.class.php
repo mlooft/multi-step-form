@@ -51,7 +51,14 @@ class Mondula_Form_Wizard_Shortcode {
 			return;
 		}
 
-		$id = $atts['id'];
+		// The id ends up in the rendered markup, so only accept a plain positive
+		// integer. Anything else (e.g. "1 onmouseover=...") would still match a form
+		// via the %d lookup and then be printed verbatim.
+		$id = is_scalar($atts['id']) ? trim((string) $atts['id']) : '';
+		if (!ctype_digit($id) || absint($id) === 0) {
+			return "<b>Form ID not found!</b>";
+		}
+		$id = absint($id);
 
 		$wizard = $this->get_wizard($id);
 		if ($wizard) {

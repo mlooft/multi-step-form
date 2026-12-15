@@ -1,4 +1,4 @@
-<div id="multi-step-form" class="<?php echo $classes; ?>" data-stepCount="<?php echo count($this->_steps); ?>" data-wizardid="<?php echo $wizard_id; ?>">
+<div id="multi-step-form" class="<?php echo $classes; ?>" data-stepCount="<?php echo count($this->_steps); ?>" data-wizardid="<?php echo esc_attr($wizard_id); ?>">
     <div class="fw-wizard-step-header-container">
         <div class="fw-container" data-redirect="<?php echo $this->_settings['thankyou']; ?>">
         <?php
