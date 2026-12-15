@@ -34,7 +34,7 @@ class Mondula_Form_Wizard_Block_Numeric extends Mondula_Form_Wizard_Block {
 	?>
 		<div 
 			class="fw-step-block" 
-			data-blockId="<?php echo $ids[0]; ?>" 
+			data-blockId="<?php echo esc_attr($ids[0]); ?>" 
 			data-type="fw-numeric" 
 			data-required="<?php echo $this->_required; ?>" 
 			<?php if ($minimumDefined) { echo 'data-min="' . $this->_minimum . '"'; } ?>

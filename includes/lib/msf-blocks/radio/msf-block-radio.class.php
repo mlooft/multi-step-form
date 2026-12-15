@@ -31,7 +31,7 @@ class Mondula_Form_Wizard_Block_Radio extends Mondula_Form_Wizard_Block {
 
 	public function render($ids) {
 		?>
-		<div class="fw-step-block" data-blockId="<?php echo $ids[0]; ?>" data-type="fw-radio" data-required="<?php echo $this->_required; ?>">
+		<div class="fw-step-block" data-blockId="<?php echo esc_attr($ids[0]); ?>" data-type="fw-radio" data-required="<?php echo $this->_required; ?>">
 			<?php
 			$cnt = count($this->_elements);
 			$group = $this->generate_id($ids);

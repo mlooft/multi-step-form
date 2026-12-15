@@ -40,7 +40,7 @@ class Mondula_Form_Wizard_Block_Select extends Mondula_Form_Wizard_Block {
 	    $selectId = 'msf-select-' . str_replace(' ', '-', strtolower($this->_label));
 	    ?>
 	   <div class="fw-step-block"
-	         data-blockId="<?php echo htmlspecialchars($ids[0]); ?>"
+	         data-blockId="<?php echo esc_attr($ids[0]); ?>"
 	         data-type="fw-select"
 	         data-required="<?php echo htmlspecialchars($this->_required); ?>">
 	

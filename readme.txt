@@ -3,7 +3,7 @@ Contributors: mondula2016
 Tags: multi, step, forms, multi step form, multi-step, steps, feedback, email, contact form, progress bar, form builder, dynamic, ajax, formular
 Requires at least: 5.0
 Tested up to: 6.8.3
-Stable tag: 1.7.31
+Stable tag: 1.7.32
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -83,6 +83,9 @@ A.  **[Find them here](https://mondula.com/en/multi-step-form-faqs/ "Multi Step 
 2. Use our customizable and animated progress bar to guide your users through your forms. Change the colors to match your CI.
 
 == Changelog ==
+
+= 1.7.32 =
+* **SECURITY**: Fixed a stored cross-site scripting issue (CWE-79): users allowed to write posts (Contributor and above) could inject HTML/JavaScript through the `id` attribute of the `[multi-step-form]` shortcode or the form block. The form ID must now be a positive whole number, and IDs written into the form markup are escaped.
 
 = 1.7.31 =
 * **SECURITY**: Temporary file uploads can only be attached to a submission or deleted by the visitor who uploaded them (CWE-639). Previously, anyone who guessed the file name of another visitor's not-yet-submitted upload could have it deleted and attached to their own submission. Each upload is now stored under a random, unguessable token that is only returned to the uploader.

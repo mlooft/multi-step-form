@@ -23,7 +23,7 @@ class Mondula_Form_Wizard_Block_Media extends Mondula_Form_Wizard_Block {
 
 	public function render($ids) {
 		?>
-		<div class="fw-step-block" data-blockId="<?php echo $ids[0]; ?>" data-type="fw-media">
+		<div class="fw-step-block" data-blockId="<?php echo esc_attr($ids[0]); ?>" data-type="fw-media">
 			<div class="fw-media-container">
                 <?php 
                     if (wp_attachment_is('image', $this->_attachmentId)) {

@@ -1,6 +1,9 @@
 # Changelog
 This file hosts the complete changelog of this plugin.
 
+## 1.7.32
+* **SECURITY**: Fixed a stored cross-site scripting issue (CWE-79): users allowed to write posts (Contributor and above) could inject HTML/JavaScript through the `id` attribute of the `[multi-step-form]` shortcode or the form block. The form ID must now be a positive whole number, and IDs written into the form markup are escaped.
+
 ## 1.7.31
 * **SECURITY**: Temporary file uploads can only be attached to a submission or deleted by the visitor who uploaded them (CWE-639). Previously, anyone who guessed the file name of another visitor's not-yet-submitted upload could have it deleted and attached to their own submission. Each upload is now stored under a random, unguessable token that is only returned to the uploader.
 * Uploaded files are no longer deleted when sending the submission mail fails, so the form can be submitted again.

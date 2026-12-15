@@ -23,7 +23,7 @@ class Mondula_Form_Wizard_Block_Paragraph extends Mondula_Form_Wizard_Block {
 
 	public function render($ids) {
 		?>
-		<div class="fw-step-block" data-blockId="<?php echo $ids[0]; ?>" data-type="fw-paragraph">
+		<div class="fw-step-block" data-blockId="<?php echo esc_attr($ids[0]); ?>" data-type="fw-paragraph">
 			<div class="fw-paragraph-container">
 				<?php 
 				$content = htmlspecialchars_decode($this->_text, ENT_QUOTES | ENT_HTML5);
